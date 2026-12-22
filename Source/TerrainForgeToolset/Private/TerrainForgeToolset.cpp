@@ -66,12 +66,66 @@ UToolCallAsyncResultTerrainImport* UTerrainForgeToolset::ImportNewLevel(const FS
 {
     auto* Def=Definition(Path);auto* Result=NewObject<UToolCallAsyncResultTerrainImport>();
     if(!Def){Result->SetError(TEXT("Recipe not found. Call List Definitions."));return Result;}
+    // An agent cannot answer the editor's Shader Model 6 dialog: refuse with the two ways forward instead.
+    if(bNanite&&API())if(const FString SM6=API()->CheckNaniteShaderModel();!SM6.IsEmpty())
+    {Result->SetError(SM6.Replace(TEXT("or import with Nanite off."),TEXT("or call Import New Level with bNanite false.")));return Result;}
     Result->AddToRoot();auto Keep=MakeShared<TStrongObjectPtr<UTerrainDef>>(Def);
     FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Result,Keep,LevelPath,bNanite](float)
     {
         auto Value=API()->ImportNewLevel(Keep->Get(),LevelPath,bNanite);
         // The core returns why an import failed; pass it on as it is.
         if(Value.LandscapePath.IsEmpty())Result->SetError(Value.Error.IsEmpty()?FString(TEXT("Import failed. Check recipe status, preview, unused level path and Output Log before Import New Level.")):Value.Error);
+        else Result->SetValue(Value);
+        Result->RemoveFromRoot();return false;
+    }));return Result;
+}
+FString UTerrainForgeToolset::EnableNaniteShaderModel(){return API()?API()->EnableNaniteShaderModel():FString();}
+UToolCallAsyncResultTerrainImport* UTerrainForgeToolset::ImportNewLevelWithWaterLook(const FString& Path,const FString& LevelPath,bool bNanite,const FString& WaterLook)
+{
+    auto* Def=Definition(Path);auto* Result=NewObject<UToolCallAsyncResultTerrainImport>();
+    if(!Def){Result->SetError(TEXT("Recipe not found. Call List Definitions."));return Result;}
+    if(bNanite&&API())if(const FString SM6=API()->CheckNaniteShaderModel();!SM6.IsEmpty())
+    {Result->SetError(SM6.Replace(TEXT("or import with Nanite off."),TEXT("or call Import New Level With Water Look with bNanite false.")));return Result;}
+    Result->AddToRoot();auto Keep=MakeShared<TStrongObjectPtr<UTerrainDef>>(Def);
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Result,Keep,LevelPath,bNanite,WaterLook](float)
+    {
+        auto Value=API()->ImportNewLevelWithWaterLook(Keep->Get(),LevelPath,bNanite,WaterLook);
+        if(Value.LandscapePath.IsEmpty())Result->SetError(Value.Error.IsEmpty()?FString(TEXT("Import failed. Check recipe status, preview, unused level path and Output Log before Import New Level.")):Value.Error);
+        else Result->SetValue(Value);
+        Result->RemoveFromRoot();return false;
+    }));return Result;
+}
+TArray<FString> UTerrainForgeToolset::ListWaterLooks()
+{
+    TArray<FString> Out;
+    for(const FString& Look:API()->ListWaterLooks())Out.Add(Look+TEXT(": ")+API()->DescribeWaterLook(Look));
+    return Out;
+}
+int32 UTerrainForgeToolset::ApplyWaterLook(const FString& WaterLook,const TArray<FString>& Bodies){return API()->ApplyWaterLook(WaterLook,Bodies);}
+UToolCallAsyncResultTerrainMaskInfo* UTerrainForgeToolset::PreviewLevelMasks(const FString& Path,const FString& LevelPath)
+{
+    auto* Def=Definition(Path);auto* Result=NewObject<UToolCallAsyncResultTerrainMaskInfo>();
+    if(!Def){Result->SetError(TEXT("Terrain recipe not found. Call List Definitions."));return Result;}
+    Result->AddToRoot();auto Keep=MakeShared<TStrongObjectPtr<UTerrainDef>>(Def);
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Result,Keep,LevelPath](float)
+    {
+        FTerrainMaskUpdateInfo Info;
+        if(!LevelPath.IsEmpty())Info.Preview=API()->PreviewMaskUpdate(Keep->Get(),LevelPath);
+        Info.Levels=API()->ListImportedLevels(Keep->Get());
+        if(!Info.Preview.Error.IsEmpty())Result->SetError(Info.Preview.Error);
+        else Result->SetValue(Info);
+        Result->RemoveFromRoot();return false;
+    }));return Result;
+}
+UToolCallAsyncResultTerrainMasks* UTerrainForgeToolset::UpdateLevelMasks(const FString& Path,const FString& LevelPath,const TArray<FString>& Layers,bool bOverwritePainted,bool bSave)
+{
+    auto* Def=Definition(Path);auto* Result=NewObject<UToolCallAsyncResultTerrainMasks>();
+    if(!Def){Result->SetError(TEXT("Terrain recipe not found. Call List Definitions."));return Result;}
+    Result->AddToRoot();auto Keep=MakeShared<TStrongObjectPtr<UTerrainDef>>(Def);
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Result,Keep,LevelPath,Layers,bOverwritePainted,bSave](float)
+    {
+        const FTerrainMaskResult Value=API()->UpdateLevelMasks(Keep->Get(),LevelPath,Layers,bOverwritePainted,bSave);
+        if(!Value.Error.IsEmpty())Result->SetError(Value.Error);
         else Result->SetValue(Value);
         Result->RemoveFromRoot();return false;
     }));return Result;
@@ -133,7 +187,9 @@ bool FTerrainForgeToolsetToolsTest::RunTest(const FString&)
         for(const TCHAR* Word:Retired)TestFalse(FString::Printf(TEXT("%s description names '%s'"),*F->GetName(),Word),Tip.Contains(Word));
     }
     AddInfo(FString::Printf(TEXT("%d tools: %s"),Names.Num(),*FString::Join(Names.Array(),TEXT(", "))));
-    TestEqual(TEXT("tool count (45 before, minus StartProvider and ListProviders, plus ListGISProfiles)"),Names.Num(),44);
+    TestEqual(TEXT("tool count (45 before, minus StartProvider and ListProviders, plus ListGISProfiles, EnableNaniteShaderModel, plus the three water look tools and the two level mask tools)"),Names.Num(),50);
+    for(const TCHAR* Mask:{TEXT("PreviewLevelMasks"),TEXT("UpdateLevelMasks")})TestTrue(FString::Printf(TEXT("%s is a tool"),Mask),Names.Contains(Mask));
+    for(const TCHAR* Water:{TEXT("ImportNewLevelWithWaterLook"),TEXT("ListWaterLooks"),TEXT("ApplyWaterLook"),TEXT("ImportNewLevel")})TestTrue(FString::Printf(TEXT("%s is a tool"),Water),Names.Contains(Water));
     TestFalse(TEXT("StartProvider is gone"),Names.Contains(TEXT("StartProvider")));
     TestFalse(TEXT("ListProviders is gone"),Names.Contains(TEXT("ListProviders")));
     TestTrue(TEXT("ListGISProfiles is a tool"),Names.Contains(TEXT("ListGISProfiles")));

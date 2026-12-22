@@ -71,6 +71,8 @@ public:
             "The importer makes World Partition landscape, weight-blended layers, a neutral material, water and inspection lighting. "
             "Interactive import goes up to 8129 samples with Nanite up to 4033 (larger maps import with Nanite off); a memory guard refuses an import that will not fit, and 16321 imports run headless through the commandlet. "
             "The existing map must be clean and PIE stopped. "
+            "Nanite on Windows needs Shader Model 6: when the project lacks it, Import New Level with Nanite is refused; tell the user, then call Enable Nanite Shader Model (the user restarts the editor afterwards) or import with bNanite false. "
+            "After a new take, bring only its paint masks into a level imported earlier instead of importing again: Preview Level Masks lists the levels and what would be overwritten, Update Level Masks replaces the layers you name. Never pass bOverwritePainted without asking the user. "
             "Terrain weights are exactly 255 per pixel; a wrong size or 8-bit heightmap is rejected before creating the map. "
             "World Partition/Nanite saves can be expensive; inspect loaded regions before any later save. "
             "Capture both overhead and eye-level views after import.");
@@ -89,7 +91,7 @@ public:
             "Lake outlines have positive signed area in Unreal XY, and river points run from source to mouth with decreasing elevation. "
             "Each reach terminates at another reach, a lake or the boundary. "
             "Beds are already carved; water actors must not add a landscape brush or a Water edit layer. "
-            "Factory-created actors have the engine water materials. "
+            "Imported lakes and rivers have a water look: Alpine by default; List Water Looks names the others and Apply Water Look changes it. The look Engine is the Water plugin's own materials. "
             "Inspect narrow rivers close to the camera because the zone uses local tessellation. "
             "Large drops are listed as waterfall candidates, not simulated waterfalls. "
             "A validated centreline is still an approximation at the simulation grid resolution; inspect it in the landscape before dressing a level.");

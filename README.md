@@ -7,30 +7,32 @@
 
 # TerrainForgeToolset
 
-<!-- forge:version -->**Version 0.1.1. Preview.**<!-- /forge:version --> Free and open source, Apache-2.0.
+<!-- forge:version -->**Version 0.1.2. Preview.**<!-- /forge:version --> Free and open source, Apache-2.0.
 
 Agent access to TerrainForge through Unreal Engine 5.8's toolset registry. An MCP client can build a terrain the way
 a person does in the editor: start from a preset, edit the graph, preview nodes, build, bring in real-world data,
-make a level project, export, and import the result as a new level.
+make a level project, export, and import the result as a new level. After a new build it can refresh the paint masks of
+a level imported earlier, and it can change the look of a level's lakes and rivers.
 
 The toolset is an adapter and nothing more. Every tool calls the same TerrainForge subsystems the editor's buttons
 call, so an agent and a person can work on the same definition.
 
 ## Requirements
 
-- Unreal Engine 5.8, editor only.
-- **TerrainForge 0.2.0 or later**, the plugin this toolset drives. TerrainForge is a paid product with a free Lite
-  tier, installed through the Kovati Hub. The toolset has no tiers of its own: in Lite, TerrainForge refuses a build,
-  import or export over 1009 x 1009 samples or 2 km x 2 km and runs every node on the CPU, and the tools pass on its
-  reason. See TerrainForge's README for Lite and Full.
+- Unreal Engine 5.8 on Windows, editor only.
+- **TerrainForge 0.2.1**, the plugin this toolset drives. Update both together: toolset 0.1.1 was built against
+  TerrainForge 0.2.0 and can crash the editor with 0.2.1. TerrainForge is a paid product with a free Lite tier, installed
+  through the Kovati Hub. The toolset has no tiers of its own: in Lite, TerrainForge refuses a build, import, mask update
+  or export over 1009 x 1009 samples or 2 km x 2 km and runs every node on the CPU, and the tools pass on its reason. See
+  TerrainForge's README for Lite and Full.
 - The engine's **ToolsetRegistry** plugin, which this plugin enables. To reach the tools from an MCP client, also
   enable the engine's **Model Context Protocol** plugin.
 - Internet access only for the GIS tools.
 
 ## The tools
 
-<!-- forge:tools -->44 tools<!-- /forge:tools --> in toolset `TerrainForgeToolset.TerrainForgeToolset`. Each row is taken from the
-function's own doc comment, which is also the description an agent reads.
+<!-- forge:tools -->50 tools<!-- /forge:tools --> in toolset `TerrainForgeToolset.TerrainForgeToolset`. Each row is a summary; an agent
+reads the function's own, longer doc comment.
 
 | Area | Tool | What it does |
 | --- | --- | --- |
@@ -64,30 +66,55 @@ function's own doc comment, which is also the description an agent reads.
 | | `ImportGIS` | Import elevation and up to 15 masks, replacing the graph or adding to it. |
 | | `ListGISProfiles` | List the requirement profiles: the shipped `game_level` and the project's own. |
 | | `AssessGIS` | Check a square against a profile. Verdict: ready, ready with fills, or not recommended. |
-| | `CreateLevelProject` | Build a 1 m level project at 2017 or 4033 samples from the assessed data and fills. |
+| | `CreateLevelProject` | Build a 1 m level project at 1009, 2017 or 4033 samples from the assessed data and fills. |
 | | `GetGISStatus` / `CancelGIS` | Read a GIS job's progress, or cancel it. Downloaded data is kept. |
 | Export | `ListArtifacts` | List the files in the selected take. |
 | | `GetExportSettings` / `SetExportSettings` | Read or save the bindings to Landscape layers, PCG masks, textures, water and GIS vectors. |
 | | `ValidateExport` | Check the take, mask sizes, names and the 255 sum of weight-blended layers. |
 | | `ExportAssets` | Write a new Terrain Export Bundle with its textures, layer infos and hand-off files. |
-| Level | `ImportNewLevel` | Import the current take into a new World Partition map. |
+| Level | `ImportNewLevel` | Import the current take into a new World Partition map, with the default water look (Alpine). |
+| | `ImportNewLevelWithWaterLook` | The same import with a water look you name. |
+| | `EnableNaniteShaderModel` | Add Shader Model 6 to the project's D3D12 targeted shader formats, which Nanite terrain needs on Windows. The editor must be restarted afterwards. |
+| | `PreviewLevelMasks` | List the levels imported from a definition. With a level named, show for each paint layer what an update of every layer would overwrite. Writes nothing. |
+| | `UpdateLevelMasks` | Replace the named paint layers of a level imported earlier with the current take's masks. |
+| Water | `ListWaterLooks` | List the water looks with a sentence each, default first. |
+| | `ApplyWaterLook` | Give the named TerrainForge lakes and rivers of the open level, or all of them, another water look. |
 
-`GenerateTerrain`, `ImportNewLevel`, `PreviewNode`, `RefreshNodeCatalog`, `ImportRaster`, `ImportProject`,
-`DiscoverGIS`, `ImportGIS`, `AssessGIS` and `CreateLevelProject` return typed asynchronous results. Every other tool
-answers at once. Parameters and results are reflected structs, so the schema an agent reads is the signature.
+`GenerateTerrain`, `ImportNewLevel`, `ImportNewLevelWithWaterLook`, `PreviewLevelMasks`, `UpdateLevelMasks`,
+`PreviewNode`, `RefreshNodeCatalog`, `ImportRaster`, `ImportProject`, `DiscoverGIS`, `ImportGIS`, `AssessGIS` and
+`CreateLevelProject` return typed asynchronous results. Every other tool answers at once. Parameters and results are
+reflected structs, so the schema an agent reads is the signature.
 
 Builds follow the TerrainForge Native Engine settings. The compute default is **Auto**: nodes with a GPU kernel run
 on the GPU, with a CPU fallback, and everything else on the CPU. In TerrainForge Lite every node runs on the CPU.
 
-`ImportNewLevel` takes up to 8129 samples, with Nanite up to 4033, in TerrainForge Full (1009 in Lite). Larger takes
-import through TerrainForge's headless `TerrainForgeImport` commandlet.
+Both import tools take up to 8129 samples, with Nanite up to 4033, in TerrainForge Full (1009 in Lite). Larger takes
+import through TerrainForge's headless `TerrainForgeImport` commandlet. On Windows a Nanite import needs Shader Model 6:
+when the project does not target it, both tools refuse an import with `bNanite` true. The message says to call
+`EnableNaniteShaderModel` and restart the editor, or to import with `bNanite` false.
+
+The import, export and mask tools use the definition's last take, and only while the graph and world settings are still
+the ones it was built from. After a change, call `GenerateTerrain` first. A terrain built with TerrainForge 0.2.0 can
+still be imported and exported as it is.
+
+`UpdateLevelMasks` changes paint weights only. Heights, actors, water and materials stay. Weight-blended layers that are
+not named share what the named ones leave, so the sum stays 100 %. The figures of `PreviewLevelMasks` are for an update of
+every layer; when you name only some, the weight-blended layers end at other values.
+
+`UpdateLevelMasks` refuses a layer painted by hand unless `bOverwritePainted` is true. It also refuses a layer where that
+cannot be told, because the take the level was imported from is gone; `PreviewLevelMasks` warns about it. An agent should
+ask the user before it passes `bOverwritePainted`.
+
+The level is saved only with `bSave` true. Both mask tools open the level when another one is open, and refuse that while
+the open level has unsaved changes. `ApplyWaterLook` saves the water bodies it changed.
 
 ## Deliberately absent
 
 - **No tool deletes.** Takes are immutable, and no tool removes a definition, a take or a map.
-- **No tool overwrites a level.** `ImportNewLevel` refuses an existing map path, and `ExportAssets` creates a new
-  bundle and leaves existing content in place.
+- **No tool replaces a level.** The import tools refuse an existing map path, and `ExportAssets` creates a new bundle and
+  leaves existing content in place. An existing level changes only through `UpdateLevelMasks` and `ApplyWaterLook`.
 - **No tool writes a credential.** Map-layer keys are entered by a person in the editor settings.
+- **No tool for the Sketch window or for Show build recipe.** A person uses those in the TerrainForge editor.
 
 ## The skills
 
@@ -102,7 +129,8 @@ A typical order of calls, in any MCP client connected to the editor:
 1. `ListPresets`, then `CreateDefinitionFromPreset` with an unused `/Game/` path and a preset id.
 2. `GetGraph` for the revision, then graph edits and `PreviewNode` on the nodes you change.
 3. `GenerateTerrain` with `throughPass` `Maps`. Poll `GetStatus` and open its preview image.
-4. `ImportNewLevel` with an unused level path.
+4. `ImportNewLevel` with an unused level path, or `ImportNewLevelWithWaterLook` for another water look than Alpine.
+5. After a later build, `PreviewLevelMasks` and then `UpdateLevelMasks` to bring the new paint masks into that level.
 
 For real terrain, call `DiscoverGIS` and `ImportGIS` for a square, or `AssessGIS` followed by `CreateLevelProject` for
 a level project.

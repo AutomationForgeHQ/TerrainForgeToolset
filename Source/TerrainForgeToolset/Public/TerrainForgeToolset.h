@@ -123,6 +123,33 @@ public:
     bool SetValue(const FTerrainGISStatus& In){return MaybeBroadcastSuccessfulCompletion(FTerrainGISStatus(In),Value);}
 };
 
+/** Levels imported from a definition, and what updating the masks of one of them would overwrite. */
+USTRUCT(BlueprintType)
+struct FTerrainMaskUpdateInfo
+{
+    GENERATED_BODY()
+    /** Levels imported from the definition; the open one first. */
+    UPROPERTY(BlueprintReadOnly,Category="TerrainForge") TArray<FTerrainLevelInfo> Levels;
+    /** Filled when a level was asked for. */
+    UPROPERTY(BlueprintReadOnly,Category="TerrainForge") FTerrainMaskPreview Preview;
+};
+UCLASS(BlueprintType)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMaskInfo : public UToolCallAsyncResult
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(BlueprintReadOnly,Category="TerrainForge") FTerrainMaskUpdateInfo Value;
+    bool SetValue(const FTerrainMaskUpdateInfo& In){return MaybeBroadcastSuccessfulCompletion(FTerrainMaskUpdateInfo(In),Value);}
+};
+UCLASS(BlueprintType)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMasks : public UToolCallAsyncResult
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(BlueprintReadOnly,Category="TerrainForge") FTerrainMaskResult Value;
+    bool SetValue(const FTerrainMaskResult& In){return MaybeBroadcastSuccessfulCompletion(FTerrainMaskResult(In),Value);}
+};
+
 /** Terrain recipes, local generation and new-level import. No deletion or credential tools. */
 UCLASS()
 class TERRAINFORGETOOLSET_API UTerrainForgeToolset : public UToolsetDefinition
@@ -172,9 +199,27 @@ public:
     /** List this recipe's immutable takes. No tool deletes vault data. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|Generation")
     static TArray<FString> ListTakes(const FString& DefinitionPath);
-    /** Import the current validated take into a NEW World Partition map. Does not replace existing content. Includes landscape, configurable weights, neutral material, water and optional Nanite. Interactive import supports up to 8129 samples when the memory guard finds enough free memory (Nanite up to 4033, larger takes import with Nanite off); 16321 takes use the headless TerrainForgeImport commandlet. Open map must be clean; inspect preview first. */
+    /** Import the current validated take into a NEW World Partition map. Does not replace existing content. Includes landscape, configurable weights, neutral material, water and optional Nanite. Interactive import supports up to 8129 samples when the memory guard finds enough free memory (Nanite up to 4033, larger takes import with Nanite off); 16321 takes use the headless TerrainForgeImport commandlet. Open map must be clean; inspect preview first. With bNanite on Windows the project must target Shader Model 6; when it does not, the import is refused with what to do: call Enable Nanite Shader Model (then the user restarts the editor) or import with bNanite false. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
     static UToolCallAsyncResultTerrainImport* ImportNewLevel(const FString& DefinitionPath,const FString& LevelPath=TEXT("/Game/TerrainForge/Test/L_TerrainForgeTest"),bool bNanite=true);
+    /** Make the project target Shader Model 6 on Windows, which Nanite terrain needs: adds PCD3D_SM6 to D3D12TargetedShaderFormats in Config/DefaultEngine.ini and keeps the other formats; writes nothing else. Returns what changed. The editor must restart (compiling SM6 shaders takes a while) before Nanite renders; ask the user to restart. Safe to repeat. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static FString EnableNaniteShaderModel();
+    /** Import New Level with a chosen water look for its lakes and rivers (List Water Looks gives the names; empty = Alpine, the default Import New Level uses). Everything else as Import New Level. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static UToolCallAsyncResultTerrainImport* ImportNewLevelWithWaterLook(const FString& DefinitionPath,const FString& LevelPath,bool bNanite,const FString& WaterLook);
+    /** List the water looks for imported lakes and rivers as "Name: description", default first. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static TArray<FString> ListWaterLooks();
+    /** Give Terrain Forge lakes and rivers of the open level another water look: the bodies named by actor label (e.g. Lake_6, River_11), or all of them when Bodies is empty. Creates the look's editable material instances next to the level and saves them and the changed bodies. Returns how many bodies changed. The lakebed paint layer is not touched. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static int32 ApplyWaterLook(const FString& WaterLook,const TArray<FString>& Bodies);
+    /** List the levels imported from a definition and, with LevelPath, show per Landscape paint layer what Update Level Masks would overwrite with the current take's masks: coverage before and after, layers only in the take or only in the level, painting by hand that would be lost, and warnings when the ground differs. Writes nothing. With LevelPath empty only the levels are listed; with one, that level is opened if another is open, and the call is refused while the open level has unsaved changes. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static UToolCallAsyncResultTerrainMaskInfo* PreviewLevelMasks(const FString& DefinitionPath,const FString& LevelPath=TEXT(""));
+    /** Replace the weights of the named Landscape paint layers in a level imported earlier with the masks of the definition's current take. Heights, actors, water, materials and other edit layers stay. Layers not named keep their weights; only weight-blended ones share what the named layers leave, so the sum stays 100 percent. Call Preview Level Masks first and name layers whose state is Both. Layers painted by hand are refused unless bOverwritePainted is true, and so are layers where that cannot be told because the take the level was imported from is gone: ask the user before passing it. One undo step; bSave also saves the changed Landscape actors. */
+    UFUNCTION(meta=(AICallable),Category="TerrainForge|Import")
+    static UToolCallAsyncResultTerrainMasks* UpdateLevelMasks(const FString& DefinitionPath,const FString& LevelPath,const TArray<FString>& Layers,bool bOverwritePainted=false,bool bSave=false);
     /** Open the recipe editor; its controls call the same API as these tools. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|Editor")
     static void OpenDefinition(const FString& DefinitionPath);
@@ -235,7 +280,7 @@ public:
     /** Check whether a WGS84 square can become a level from real data, against a requirement profile (game_level ships with the plugin; a project can add its own; List GIS Profiles gives the ids): elevation resolution and coverage (bare earth or surface model), still water verified level against the DEM, rivers, glaciers, forest, grassland, rock, scree, wetland, paths, roads, buildings, treeline/snowline and licences. Each requirement is native, partial, absent or missing; missing ones carry the generated fill a level build applies. Verdict: ready, ready_with_fills or not_recommended. Proceed with CreateLevelProject. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|GIS")
     static UToolCallAsyncResultTerrainGISAssessment* AssessGIS(const FTerrainGISSelection& Selection,const FString& Profile=TEXT("game_level"));
-    /** Proceed after AssessGIS: build a level project on a 1 m grid (Selection.Resolution 2017 or 4033; the square is resolution - 1 metres) from the assessed sources and generated fills, then replace the definition's graph, sources and world settings. Profile is game_level or a project profile id from ListGISProfiles; use the one you assessed with. Poll GetGISStatus; undo restores the previous graph. */
+    /** Proceed after AssessGIS: build a level project on a 1 m grid (Selection.Resolution 1009, 2017 or 4033; the square is resolution - 1 metres) from the assessed sources and generated fills, then replace the definition's graph, sources and world settings. Profile is game_level or a project profile id from ListGISProfiles; use the one you assessed with. Poll GetGISStatus; undo restores the previous graph. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|GIS")
     static UToolCallAsyncResultTerrainGIS* CreateLevelProject(const FString& DefinitionPath,const FTerrainGISSelection& Selection,const FString& Profile=TEXT("game_level"));
     /** List the GIS requirement profiles AssessGIS and CreateLevelProject accept: id, label and requirement ids. game_level ships with the plugin; JSON files in the project's Config/TerrainForge/GISProfiles folder or in the folders of the TerrainForge GIS settings add profiles or replace one with the same id. Files that could not be read are listed last with an Error. No side effects. */

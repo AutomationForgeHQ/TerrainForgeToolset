@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
-  "Version": 2,
-  "VersionName": "0.1.1",
+  "Version": 3,
+  "VersionName": "0.1.2",
   "FriendlyName": "TerrainForgeToolset",
   "Description": "Typed agent adapter to TerrainForge graph authoring, generation, GIS and export core.",
   "Category": "Automation Forge",
@@ -30,7 +30,10 @@
     },
     {
       "Name": "ToolsetRegistry",
-      "Enabled": true
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
     }
   ]
 }

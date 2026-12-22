@@ -8,6 +8,32 @@ Headings are `## <x.y.z> — <date>`. Use `Added` / `Changed` / `Fixed` / `Compa
 `Known issues`, only the ones that apply. A version that has not shipped says `unreleased`
 in place of the date; set the date when it is tagged.
 
+## 0.1.2 — 2026-12-22
+
+**Agent tools for what is new in TerrainForge 0.2.1:** updating the paint masks of an imported level, water looks, and
+the Shader Model 6 setting Nanite terrain needs. Requires TerrainForge 0.2.1.
+
+### Added
+- **Level mask tools.** `PreviewLevelMasks` lists the levels imported from a definition and shows what an update would
+  overwrite; `UpdateLevelMasks` replaces the named paint layers with the current take's masks. Layers painted by hand
+  are refused unless `bOverwritePainted` is true. So are layers where hand painting cannot be recognised, because the
+  take the level was imported from is gone; `PreviewLevelMasks` warns about it.
+- **Enable Nanite Shader Model** tool: adds Shader Model 6 to the project's D3D12 targeted shader formats (keeping the
+  others) so Nanite terrain renders on Windows; the editor must restart afterwards.
+
+- **Water look tools.** `ImportNewLevelWithWaterLook` imports with a chosen water look, `ListWaterLooks` lists the
+  looks with a sentence each, and `ApplyWaterLook` gives named lakes and rivers of the open level (or all of them)
+  another look. `ImportNewLevel` keeps its parameters and now gives the water the default look, Alpine; before, it
+  used the Water plugin's own materials (the look `Engine`).
+
+### Changed
+- **`ImportNewLevel`** and `ImportNewLevelWithWaterLook` with Nanite are refused with what to do when the project does
+  not target Shader Model 6 on Windows: call Enable Nanite Shader Model, or import with `bNanite` false.
+
+### Fixed
+- A Blueprint-only game with this plugin enabled no longer aborts at start with "missing dependency ToolsetRegistry":
+  the agent-tools dependency is now limited to the editor.
+
 ## 0.1.1 — 2026-11-20
 
 Released with TerrainForge 0.2.0, which adds the Lite and Full tiers. The toolset itself has no tiers and stays free
