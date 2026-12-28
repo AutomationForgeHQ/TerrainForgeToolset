@@ -10,6 +10,8 @@ Dockerfile*         text eol=lf
 docker-compose*.yml text eol=lf
 compose*.yml        text eol=lf
 entrypoint*         text eol=lf
+# The text the Biomes assets are made from. Its tests compare the files with a fresh export, byte for byte.
+TerrainForgeBiomes/Resources/**/*.json text eol=lf
 *.uasset  filter=lfs diff=lfs merge=lfs -text
 *.umap    filter=lfs diff=lfs merge=lfs -text
 *.fbx     filter=lfs diff=lfs merge=lfs -text

@@ -21,6 +21,7 @@ public:
             "Realism nodes: Geology builds a layered rock volume that a downstream Erode samples; Erode grade (0 keeps old graphs, 0.5 for new work) smooths pocked valley floors; "
             "Scree execution parallel is the fast mode and headTaper softens the straight head line of fresh aprons; Gullies adds fine incision in the gully band; "
             "Glaciate elaMode relief places the equilibrium line at elaFraction of the relief instead of an absolute ela; Sea levelMode coverage floods levelFraction of the map instead of an absolute seaLevel. "
+            "Recipe sea true with seaLevelM puts a sea around an island: rivers end at the coast and Import New Level adds an ocean. "
             "Recipe treelineFraction above 0 places the treeline within the map's relief; 0 keeps the snowline minus gap rule. "
             "Biome rules produce both normalized coverage and independent placement masks. "
             "Named graph mask exports may guide those rules. "

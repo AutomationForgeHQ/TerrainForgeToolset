@@ -8,6 +8,14 @@ Headings are `## <x.y.z> — <date>`. Use `Added` / `Changed` / `Fixed` / `Compa
 `Known issues`, only the ones that apply. A version that has not shipped says `unreleased`
 in place of the date; set the date when it is tagged.
 
+## 0.1.3 — 2026-12-28
+
+**For TerrainForge 0.3.0 and Unreal Engine 5.9.** Requires TerrainForge 0.3.0.
+
+### Compatibility
+- Builds on Unreal Engine 5.9, where the engine renamed the async tool result (`UToolCallAsyncResult` became `UAsyncFunctionResult`, in the new AsyncFunctionResult module). The result classes derive from whichever one the engine has; tools, results and schemas are unchanged. No change on 5.8.
+- Update it together with TerrainForge 0.3.0.
+
 ## 0.1.2 — 2026-12-22
 
 **Agent tools for what is new in TerrainForge 0.2.1:** updating the paint masks of an imported level, water looks, and

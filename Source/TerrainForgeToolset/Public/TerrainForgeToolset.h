@@ -4,11 +4,20 @@
 #include "TerrainForgeGraphTypes.h"
 #include "TerrainForgePresets.h"
 #include "ToolsetRegistry/ToolsetDefinition.h"
+#include "Misc/EngineVersionComparison.h"
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+#include "AsyncFunctionResult/AsyncFunctionResult.h"  // 5.9 moved the async result here
+#else
 #include "ToolsetRegistry/ToolCallAsyncResult.h"
+#endif
 #include "TerrainForgeToolset.generated.h"
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrain : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrain : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -16,7 +25,11 @@ public:
     bool SetValue(const FTerrainStatus& In){return MaybeBroadcastSuccessfulCompletion(FTerrainStatus(In),Value);}
 };
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainImport : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainImport : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -61,7 +74,11 @@ struct FTerrainGISProfileSummary
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainCatalog : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainCatalog : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -70,7 +87,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainPreview : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainPreview : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -79,7 +100,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainRaster : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainRaster : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -88,7 +113,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainProject : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainProject : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -97,7 +126,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGISDiscovery : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGISDiscovery : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -106,7 +139,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGISAssessment : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGISAssessment : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -115,7 +152,11 @@ public:
 };
 
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGIS : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainGIS : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -134,7 +175,11 @@ struct FTerrainMaskUpdateInfo
     UPROPERTY(BlueprintReadOnly,Category="TerrainForge") FTerrainMaskPreview Preview;
 };
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMaskInfo : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMaskInfo : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -142,7 +187,11 @@ public:
     bool SetValue(const FTerrainMaskUpdateInfo& In){return MaybeBroadcastSuccessfulCompletion(FTerrainMaskUpdateInfo(In),Value);}
 };
 UCLASS(BlueprintType)
+#if UE_VERSION_NEWER_THAN_OR_EQUAL(5, 9, 0)
+class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMasks : public UAsyncFunctionResult
+#else
 class TERRAINFORGETOOLSET_API UToolCallAsyncResultTerrainMasks : public UToolCallAsyncResult
+#endif
 {
     GENERATED_BODY()
 public:
@@ -175,7 +224,7 @@ public:
     /** Read every typed recipe parameter. Coordinates are metres from centre, X east and Y south. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|Recipes")
     static FTerrainRecipe GetRecipe(const FString& DefinitionPath);
-    /** Replace the typed recipe. Outputs from changed inputs become stale; immutable takes remain available. */
+    /** Replace the typed recipe, as one undoable step. Outputs from changed inputs become stale; immutable takes remain available. */
     UFUNCTION(meta=(AICallable),Category="TerrainForge|Recipes")
     static bool SetRecipe(const FString& DefinitionPath,const FTerrainRecipe& Recipe);
     /** Check recipe structure and landscape sizing before generation. Returns diagnostics; empty means structurally valid. Generate Terrain performs full numerical validation too. */

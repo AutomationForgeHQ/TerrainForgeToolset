@@ -7,9 +7,9 @@
 
 # TerrainForgeToolset
 
-<!-- forge:version -->**Version 0.1.2. Preview.**<!-- /forge:version --> Free and open source, Apache-2.0.
+<!-- forge:version -->**Version 0.1.3. Preview.**<!-- /forge:version --> Free and open source, Apache-2.0.
 
-Agent access to TerrainForge through Unreal Engine 5.8's toolset registry. An MCP client can build a terrain the way
+Agent access to TerrainForge through Unreal Engine's toolset registry. An MCP client can build a terrain the way
 a person does in the editor: start from a preset, edit the graph, preview nodes, build, bring in real-world data,
 make a level project, export, and import the result as a new level. After a new build it can refresh the paint masks of
 a level imported earlier, and it can change the look of a level's lakes and rivers.
@@ -19,9 +19,9 @@ call, so an agent and a person can work on the same definition.
 
 ## Requirements
 
-- Unreal Engine 5.8 on Windows, editor only.
-- **TerrainForge 0.2.1**, the plugin this toolset drives. Update both together: toolset 0.1.1 was built against
-  TerrainForge 0.2.0 and can crash the editor with 0.2.1. TerrainForge is a paid product with a free Lite tier, installed
+- Unreal Engine 5.8 or 5.9 on Windows, editor only.
+- **TerrainForge 0.3.0**, the plugin this toolset drives. Update both together: a toolset built against another version of
+  TerrainForge can crash the editor. TerrainForge is a paid product with a free Lite tier, installed
   through the Kovati Hub. The toolset has no tiers of its own: in Lite, TerrainForge refuses a build, import, mask update
   or export over 1009 x 1009 samples or 2 km x 2 km and runs every node on the CPU, and the tools pass on its reason. See
   TerrainForge's README for Lite and Full.
@@ -41,7 +41,7 @@ reads the function's own, longer doc comment.
 | | `ListPresets` | List the presets: id, name, description, biome, node count, world size and resolution. |
 | | `CreateDefinitionFromPreset` | Create an unsaved definition from a preset's graph and world settings. |
 | | `ApplyPreset` | Replace a definition's graph and world settings with a preset, as one undoable step. |
-| | `GetRecipe` / `SetRecipe` | Read or replace the typed world settings. |
+| | `GetRecipe` / `SetRecipe` | Read or replace the typed world settings; replacing them is one undoable step. |
 | | `ValidateRecipe` | Check structure and landscape sizing before a build. |
 | | `SaveDefinition` | Save only this definition. |
 | | `OpenDefinition` | Open the definition in the TerrainForge editor. |
